@@ -36,8 +36,8 @@ main{padding-block:16px 110px}
 .row i{font-style:normal;font-weight:700;width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
 .row.off{opacity:.65}
 h2{font-size:18px;margin:24px 0 4px}
-#floor{margin-top:4px}.srv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.srv div{background:#2a2d33;border-radius:8px;padding:10px 12px;line-height:1.25}.srv b{display:block;font-size:28px;line-height:1.1}.srv small{color:var(--mut);font-size:14px}
-.hint{color:var(--mut);margin:0 0 6px}.map button,.spare button{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#floor{margin-top:4px}.srv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.srv div{background:#2a2d33;border-radius:8px;padding:10px 12px;line-height:1.25}.srv b{display:block;font-size:28px;line-height:1.1}.srv .up{background:var(--yel);color:#10163a}.srv small{color:var(--mut);font-size:14px}
+.srv .up small{color:#10163a}.hint{color:var(--mut);margin:0 0 6px}.map button,.spare button{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .wheel{position:relative;margin-bottom:14px}.wheel::before{content:"";position:absolute;inset:104px 0 auto;height:52px;background:var(--blue);border-radius:8px}
 #nums{position:relative;height:260px;overflow-y:auto;scroll-snap-type:y mandatory;padding-block:104px;scrollbar-width:none}#nums::-webkit-scrollbar{display:none}
 #nums button{display:block;width:100%;height:52px;background:none;scroll-snap-align:center;font-size:19px}
@@ -180,12 +180,15 @@ function floor(){
     return`<button data-table="${esc(t.n)}" aria-label="${esc(say)}" class="${o.length?'full':q.length?'soon':''} ${t.round?'round':''} ${t.bar?'bar':''}" ${t.w?`style="left:${X}%;top:${Y}%;width:${W}%;height:${H}%"`:''}><strong>${esc(t.n)}</strong>${sv&&!bar?`<span>${esc(sv)}</span>`:''}${sub?`<span>${esc(sub)}</span>`:''}</button>`};
   const m=T.filter(t=>t.w),sp=T.filter(t=>!t.w);
   const un=parties.filter(p=>p.status==='seated'&&!p.server).reduce((a,p)=>a+(+p.size||0),0);
-  putF(`<div class="srv">${SERVERS.map(n=>{const[a,b]=load(n);return`<div>${n}<b>${a}</b><small>${b} now</small></div>`}).join('')}</div>${un||wide.matches?`<p class="hint">${un?guests(un)+' seated with no server. ':''}${wide.matches?'Press and hold a table to seat it.':''}</p>`:''}<div class="rooms"><p><b>${tables.filter(t=>!at(t.n).length).length}</b> of ${tables.length} open</p>${rooms.length>1?rooms.map(x=>`<button data-room="${esc(x)}" aria-pressed="${x===room}">${esc(x)}</button>`).join(''):''}</div>${m.length?'<div class="map">'+(WALLS[room]||[]).map(w=>`<i style="left:${w[0]}%;top:${w[1]}%;width:${w[2]}%;height:${w[3]}%"></i>`).join('')+m.map(tile).join('')+'</div>':''}${sp.length?'<div class="spare">'+sp.map(tile).join('')+'</div>':''}`)
+  putF(`<div class="srv">${rotation().map((n,i,R)=>{const[a,b]=load(n),up=i===R.length-1;return`<div class="${up?'up':''}">${n}${up?' · next':''}<b>${a}</b><small>${b} now</small></div>`}).join('')}</div>${un||wide.matches?`<p class="hint">${un?guests(un)+' seated with no server. ':''}${wide.matches?'Press and hold a table to seat it.':''}</p>`:''}<div class="rooms"><p><b>${tables.filter(t=>!at(t.n).length).length}</b> of ${tables.length} open</p>${rooms.length>1?rooms.map(x=>`<button data-room="${esc(x)}" aria-pressed="${x===room}">${esc(x)}</button>`).join(''):''}</div>${m.length?'<div class="map">'+(WALLS[room]||[]).map(w=>`<i style="left:${w[0]}%;top:${w[1]}%;width:${w[2]}%;height:${w[3]}%"></i>`).join('')+m.map(tile).join('')+'</div>':''}${sp.length?'<div class="spare">'+sp.map(tile).join('')+'</div>':''}`)
 }
 const SERVERS=['Jordyn','Sam','Erica'];
 const MINE={Jordyn:['3','4','5','6','7','8'],Sam:['1','2','33','34','35'],Erica:Object.values(FLOOR).filter(t=>t.room==='Back Room').map(t=>t.n)};
 const section=n=>SERVERS.find(x=>MINE[x].includes(n))||'';
 const load=n=>{const a=parties.filter(p=>p.server===n&&(p.status==='seated'||p.status==='done')),sum=x=>x.reduce((t,p)=>t+(+p.size||0),0);return[sum(a),sum(a.filter(p=>p.status==='seated'))]};
+// last sat on the left, next up on the right
+const lastSat=n=>Math.max(0,...parties.filter(p=>p.server===n&&(p.status==='seated'||p.status==='done')).map(p=>+p.seatedAt||0));
+const rotation=()=>[...SERVERS].sort((a,b)=>lastSat(b)-lastSat(a));
 const guests=n=>n+(n===1?' guest':' guests');
 let q=null;
 $('nums').innerHTML=Array.from({length:40},(_,i)=>`<button data-num="${i+1}">${guests(i+1)}</button>`).join('');
@@ -196,7 +199,7 @@ function quick(n,walkin){const cur=at(n)[0],nx=due(n)[0];let p=cur;
   step(1)}
 function step(k){$('q1').hidden=k!==1;$('q2').hidden=k!==2;if(!$('quick').open)$('quick').showModal();
   if(k===1)$('nums').scrollTop=(Math.min(40,q.size)-1)*52;
-  else{const mine=section(q.tables[0]||'');$('qBack').hidden=!q.first;$('who').innerHTML=SERVERS.map(n=>`<button data-server="${n}" class="${n===mine?'go':''}"><span>${n}${n===mine?'’s section':''}</span><small>${guests(load(n)[0])} so far</small></button>`).join('')}}
+  else{const R=rotation(),next=R[R.length-1],mine=section(q.tables[0]||''),hot=mine||next;$('qBack').hidden=!q.first;$('who').innerHTML=R.map(n=>`<button data-server="${n}" class="${n===hot?'go':''}"><span>${n}${n===mine?'’s section':n===next?', next up':''}</span><small>${guests(load(n)[0])} so far</small></button>`).join('')}}
 function ask(p,tables){q={id:p.id,size:+p.size,tables,first:false};$('qT').textContent=p.name+', '+guests(+p.size);auto()}
 // a section table goes straight to its server; a seated table still asks, so it can be changed
 function auto(){const m=section(q.tables[0]||''),p=parties.find(x=>x.id===q.id);if(m&&p?.status!=='seated')return finish(m);step(2)}
