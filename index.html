@@ -197,13 +197,15 @@ function quick(n,walkin){const cur=at(n)[0],nx=due(n)[0];let p=cur;
 function step(k){$('q1').hidden=k!==1;$('q2').hidden=k!==2;if(!$('quick').open)$('quick').showModal();
   if(k===1)$('nums').scrollTop=(Math.min(40,q.size)-1)*52;
   else{const mine=section(q.tables[0]||'');$('qBack').hidden=!q.first;$('who').innerHTML=SERVERS.map(n=>`<button data-server="${n}" class="${n===mine?'go':''}"><span>${n}${n===mine?'’s section':''}</span><small>${guests(load(n)[0])} so far</small></button>`).join('')}}
-function ask(p,tables){q={id:p.id,size:+p.size,tables,first:false};$('qT').textContent=p.name+', '+guests(+p.size);step(2)}
+function ask(p,tables){q={id:p.id,size:+p.size,tables,first:false};$('qT').textContent=p.name+', '+guests(+p.size);auto()}
+// a section table goes straight to its server; a seated table still asks, so it can be changed
+function auto(){const m=section(q.tables[0]||''),p=parties.find(x=>x.id===q.id);if(m&&p?.status!=='seated')return finish(m);step(2)}
 async function finish(server){const p=q.id&&parties.find(x=>x.id===q.id),t=q.tables.find(n=>at(n).some(x=>x.id!==q.id));$('quick').close();
   if(t)return toast('Table '+t+' is still occupied. Clear it first.');
   const msg=guests(q.size)+(q.tables.length?' at '+q.tables.join(', '):' seated')+(server?' for '+server:'');
   if(p)return change(p,{size:q.size,server,tables:q.tables,status:'seated',seatedAt:p.status==='seated'?p.seatedAt:Date.now()},msg);
   const id=nid();if(await write('set','parties',id,{name:'Walk-in',size:q.size,server,tables:q.tables,kind:'wait',date,status:'seated',time:'',quote:0,phone:'',note:'',seatedAt:Date.now(),at:Date.now()}))toast(msg,()=>write('delete','parties',id))}
-$('qNext').onclick=()=>{q.size=Math.max(1,Math.min(40,Math.round($('nums').scrollTop/52)+1));$('qT').textContent=$('qT').textContent.replace(/: .*/,'')+': '+guests(q.size);step(2)};
+$('qNext').onclick=()=>{q.size=Math.max(1,Math.min(40,Math.round($('nums').scrollTop/52)+1));$('qT').textContent=$('qT').textContent.replace(/: .*/,'')+': '+guests(q.size);auto()};
 $('qBack').onclick=()=>step(1);$('qSwap').onclick=e=>quick(e.target.dataset.n,true);
 let held=false,press=0,px,py;const drop=()=>clearTimeout(press);
 addEventListener('pointerdown',e=>{held=false;drop();const b=e.target.closest?.('[data-table]');if(!b||e.button)return;px=e.clientX;py=e.clientY;press=setTimeout(()=>{held=true;quick(b.dataset.table)},450)},true);
